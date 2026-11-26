@@ -61,7 +61,7 @@ GRANT SELECT, INSERT, UPDATE ON customers TO ts_app;
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> The ts_app role does not have DELETE permissions to prevent accidental or unauthorized data loss. The ts_warehouse role can only update the stock column because warehouse staff only need to manage inventory quantities and should not be able to modify other product information such as prices.
 >
 >
 >
@@ -126,7 +126,45 @@ DROP TABLE products;
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>  Testing Results
+
+ts_analyst
+
+1. `SELECT * FROM products LIMIT 5;`
+   - Result: Succeeded.
+   - The role was able to read product data.
+
+2. `INSERT INTO products (name, price) VALUES ('Test', 9.99);`
+   - Result: Failed.
+   - Error message: "permission denied for table products" (SQL state: 42501).
+
+3. `UPDATE products SET stock = 0 WHERE product_id = 1;`
+   - Result: Failed.
+   - Error message: "permission denied for table products" (SQL state: 42501).
+
+ ts_warehouse
+
+1. `SELECT * FROM products LIMIT 5;`
+   - Result: Succeeded.
+
+2. `UPDATE products SET stock = 50 WHERE product_id = 1;`
+   - Result: Succeeded.
+
+3. `UPDATE products SET price = 0.01 WHERE product_id = 1;`
+   - Result: Failed.
+   - Error message: "permission denied for table products" (SQL state: 42501).
+
+4. `DELETE FROM products WHERE product_id = 1;`
+   - Result: Failed.
+   - Error message: "permission denied for table products" (SQL state: 42501).
+
+ Does every result match your expectations?
+
+Yes. The results matched the expected permissions.
+
+- The ts_analyst role could read data but could not insert or update records.
+- The ts_warehouse role could update the stock column but could not modify prices or delete products.
+- These results confirm that role-based access control was configured correctly and that each role has only the permissions required for its tasks.
 >
 >
 >

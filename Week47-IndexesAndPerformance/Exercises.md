@@ -75,7 +75,7 @@ Write a paragraph (4–6 sentences) recommending which indexes to keep in produc
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>I recommend keeping the indexes on `products(name)`, `order_items(order_id)`, and `orders(customer_id)` because these columns are commonly used in search and filtering queries. The product name index changed the scan type from a sequential scan to an index scan, which can improve performance as the database grows. The other indexes showed small improvements and should become more useful with larger tables. The category index showed minimal improvement, so it could be removed if reducing write overhead becomes important.
 >
 >
 >
@@ -92,7 +92,7 @@ Answer the following questions in your own words. See the corresponding theory s
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>A database index is a data structure that helps the database find rows more quickly without scanning the entire table. It is needed to improve query performance, especially for searches, filtering, joins, and sorting operations. By using an index, the database can locate the required data faster, reducing execution time and improving efficiency.
 >
 >
 >
@@ -104,7 +104,7 @@ Answer the following questions in your own words. See the corresponding theory s
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>A B-tree search has a time complexity of O(log n), meaning the number of comparisons grows slowly as the table size increases. A sequential scan has a time complexity of O(n), meaning the database may need to check every row. For a table with 1,000,000 rows, a B-tree search needs about 20 comparisons (log₂ 1,000,000 ≈ 20), while a sequential scan may need up to 1,000,000 comparisons. This is why indexes can significantly improve query performance on large tables.
 >
 >
 >
@@ -116,7 +116,7 @@ Answer the following questions in your own words. See the corresponding theory s
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>PostgreSQL automatically creates indexes on primary keys because they must be unique and are frequently used to identify rows. It does not automatically index foreign keys because not all foreign key columns are used in searches or joins, and extra indexes increase storage usage and slow down INSERT, UPDATE, and DELETE operations. Database designers can choose to add foreign key indexes only when they provide a performance benefit.
 >
 >
 >
@@ -128,7 +128,7 @@ Answer the following questions in your own words. See the corresponding theory s
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> An Index Scan uses an index to find matching rows, but PostgreSQL still reads the actual table to retrieve the required data. An Index Only Scan retrieves all needed data directly from the index without accessing the table. PostgreSQL can use an Index Only Scan when all requested columns are contained in the index and the visibility map shows that the table rows are visible to all transactions. Because it avoids reading the table, an Index Only Scan is usually faster than an Index Scan.
 >
 >
 >
@@ -140,7 +140,11 @@ Answer the following questions in your own words. See the corresponding theory s
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> 1. Small tables: Indexes are often unnecessary because PostgreSQL can scan a small table very quickly.
+
+2. Columns with low uniqueness: Columns that contain only a few different values (such as true/false status fields) usually do not benefit much from indexes.
+
+3. Tables with frequent INSERT, UPDATE, or DELETE operations: Indexes must be updated whenever data changes, which can slow down write performance.
 >
 >
 >
@@ -152,7 +156,7 @@ Answer the following questions in your own words. See the corresponding theory s
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> `EXPLAIN` shows PostgreSQL's estimated query plan and predicted costs without actually running the query. `EXPLAIN ANALYZE` executes the query and shows the actual execution plan, execution time, rows processed, and rows removed by filters. This matters because the estimates may differ from what happens in reality. `EXPLAIN ANALYZE` provides real performance data, making it much more useful for identifying and optimizing slow queries.
 >
 >
 >
@@ -164,7 +168,17 @@ Answer the following questions in your own words. See the corresponding theory s
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>A partial index is an index that includes only the rows that meet a specified condition, rather than indexing the entire table. This reduces index size and maintenance overhead while improving performance for specific queries.
+
+For example, if TrailShop frequently searches for products that are out of stock, a useful partial index would be:
+
+```sql
+CREATE INDEX idx_out_of_stock
+ON products(product_id)
+WHERE stock_quantity = 0;
+```
+
+This index only stores out-of-stock products, making those searches faster without indexing every row in the table.
 >
 >
 >
@@ -187,7 +201,19 @@ SELECT * FROM orders WHERE customer_id = 5 AND order_date = '2026-01-15';
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> The leftmost prefix rule states that a multi-column index can be used only when a query filters on the leftmost column(s) of the index.
+
+For the index:
+
+```sql
+CREATE INDEX idx ON orders (customer_id, order_date);
+```
+
+- Query (a) can use the index because it filters on the leftmost column (`customer_id`).
+- Query (b) cannot efficiently use the index because it filters only on `order_date`, which is not the leftmost column.
+- Query (c) can use the index because it filters on both `customer_id` and `order_date`, matching the index order.
+
+Therefore, queries (a) and (c) can use the index, while query (b) generally cannot.
 >
 >
 >
@@ -227,7 +253,20 @@ Execution Time: 0.312 ms
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>Scan type: Sequential Scan (Seq Scan)
+
+Estimated vs actual rows: Estimated 5 rows, actual 3 rows
+
+Execution time: 0.312 ms
+
+Would an index help? Which one? 
+Yes. An index on `category_id` would help because PostgreSQL had to scan all 500 rows and remove 497 rows with the filter. 
+For example:
+
+```sql
+CREATE INDEX idx_products_category_id
+ON products(category_id);
+```
 >
 >
 >
@@ -251,7 +290,14 @@ Execution Time: 0.041 ms
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Scan type: Index Scan
+
+Estimated vs actual rows: Estimated 1 row, actual 4 rows
+
+Execution time: 0.041 ms
+
+Is the index effective here? 
+Yes. The `idx_orders_customer_id` index is being used to find rows with `customer_id = 12`, resulting in a fast execution time and avoiding a full table scan.
 >
 >
 >
@@ -278,7 +324,14 @@ Execution Time: 0.132 ms
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>Scan type: Bitmap Heap Scan with a Bitmap Index Scan on `idx_order_item_product_id`.
+
+Estimated vs actual rows: Estimated 25 rows, actual 28 rows.
+
+Execution time: 0.132 ms.
+
+Why did PostgreSQL choose a Bitmap scan instead of a plain Index Scan? 
+PostgreSQL expected multiple matching rows (`product_id = 15`). A Bitmap scan collects all matching row locations from the index first and then retrieves the table rows efficiently in batches. This is often faster than a plain Index Scan when many rows match the condition.
 >
 >
 >
@@ -306,7 +359,14 @@ Execution Time: 1.340 ms
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Scan type: Hash Join
+
+Estimated vs actual rows: Estimated 120 rows, actual 115 rows.
+
+Execution time: 1.340 ms.
+
+Would adding an index improve this join? Which column? 
+Yes. An index on `order_items(product_id)` could help the join because `product_id` is used in the join condition (`oi.product_id = p.id`). However, since both tables are relatively small and PostgreSQL already chose a Hash Join, the improvement might be limited. For larger tables, indexes on `order_items(product_id)` and `products(id)` would be more beneficial.
 >
 >
 >
@@ -378,16 +438,16 @@ For each query, fill in:
 
 | # | Recommended Index | Why It Helps | Expected Scan Type |
 |---|-------------------|--------------|--------------------|
-| 1 |                   |              |                    |
-| 2 |                   |              |                    |
-| 3 |                   |              |                    |
-| 4 |                   |              |                    |
-| 5 |                   |              |                    |
-| 6 |                   |              |                    |
-| 7 |                   |              |                    |
-| 8 |                   |              |                    |
-| 9 |                   |              |                    |
-| 10|                   |              |                    |
+| 1 |customers(email)      Speeds up customer lookup by email             | Index Scan             |                    |
+| 2 |orders(customer_id, order_date DESC)   Supports filtering and sorting                 |              |     Index Scan                |
+| 3 |   `order_items(product_id)`                |  Helps grouping by product_id            | Index Only Scan                     |
+| 4 | `products(price)                  | Efficient for range searches              | Index Scan                    |
+| 5 |   products(category_id)                | Speeds up filtering before the join             |Index Scan + Join                    |
+| 6 | `payments(order_id)                  |Fast lookup of payments by order              | Index Scan                   |
+| 7 | orders(status, order_date)                  |Supports both filter conditions              |Index Scan                    |
+| 8 |orders(customer_id)                   |Helps grouping orders by customer              |Index Only Scan                    |
+| 9 |order_items(order_id)`, `order_items(product_id)                | Supports filtering and joining             |   Index Scan + Join                 |
+| 10|   products(name)                |  Supports prefix search (`LIKE 'Trail%'`)             |Index Scan                     |
 
 ---
 

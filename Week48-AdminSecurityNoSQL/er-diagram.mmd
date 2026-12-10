@@ -1,0 +1,65 @@
+erDiagram
+    customers ||--o{ orders : "places (1:N)"
+    customers ||--o{ product_reviews : "writes (1:N)"
+    orders ||--|{ order_items : "contains (1:N)"
+    orders ||--o| payments : "paid_by (1:1)"
+    products ||--o{ order_items : "included_in (1:N)"
+    products ||--o{ product_reviews : "receives (1:N)"
+    products ||--o{ product_categories : "assigned (1:N)"
+    categories ||--o{ product_categories : "groups (1:N)"
+
+    customers {
+        SERIAL customer_id PK
+        VARCHAR full_name
+        VARCHAR email UK
+        VARCHAR city
+        TIMESTAMP created_at
+    }
+    categories {
+        SERIAL category_id PK
+        VARCHAR name UK
+        TEXT description
+    }
+    products {
+        SERIAL product_id PK
+        VARCHAR sku UK
+        VARCHAR name
+        NUMERIC unit_price
+        INTEGER stock_quantity
+        BOOLEAN is_active
+        TIMESTAMP created_at
+    }
+    product_categories {
+        INTEGER product_id PK,FK
+        INTEGER category_id PK,FK
+    }
+    orders {
+        SERIAL order_id PK
+        INTEGER customer_id FK
+        VARCHAR order_status
+        TIMESTAMP ordered_at
+    }
+    order_items {
+        INTEGER order_item_id PK
+        INTEGER order_id FK
+        INTEGER product_id FK
+        INTEGER quantity
+        NUMERIC unit_price
+    }
+    payments {
+        SERIAL payment_id PK
+        INTEGER order_id FK,UK
+        NUMERIC amount
+        VARCHAR payment_method
+        VARCHAR payment_status
+        TIMESTAMP paid_at
+    }
+    product_reviews {
+        SERIAL review_id PK
+        INTEGER product_id FK
+        INTEGER customer_id FK
+        SMALLINT rating
+        VARCHAR headline
+        TEXT comment
+        TIMESTAMP created_at
+    }

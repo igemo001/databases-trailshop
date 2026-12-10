@@ -256,7 +256,7 @@ def search_products(search_term):
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+>String concatenation mixes untrusted input directly into the SQL command text before parsing, letting special characters (', --, ;) alter the query's syntax and logic. Parameterized queries send the SQL template and parameter values separately so the database treats bound inputs strictly as literal data values, never executable SQL.
 >
 >
 >
@@ -317,7 +317,10 @@ CREATE TABLE reviews (
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Data integrity: Foreign keys and CHECK constraints enforce valid product/customer references and 1–5 ratings inside PostgreSQL; embedded JSON documents rely on application logic or schema validation rules to prevent invalid or orphaned entries.
+> Read performance: Fetching a product with embedded reviews reads one document without joins, whereas normalized relational tables require joining products, reviews, and customers (supported by indexes).
+> Write flexibility: Adding fields like helpful_count requires no schema migration on flexible JSON documents, while relational tables use ALTER TABLE (and can also use JSONB for semi-structured attributes).
+> Querying across reviews: Filtering or aggregating across all reviews (such as average rating or reviews with rating greater than or equal to 4) is direct with WHERE and GROUP BY on a reviews table, whereas querying inside nested arrays across documents is often more complex.
 >
 >
 >
@@ -336,7 +339,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Role vs. user in PostgreSQL: In modern PostgreSQL, there is no structural difference—a "user" is simply a role with the LOGIN attribute (CREATE USER is equivalent to CREATE ROLE ... LOGIN), while group roles usually omit LOGIN and group privileges.
 >
 
 
@@ -347,7 +350,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Purpose of GRANT USAGE ON SCHEMA: It allows a role to traverse and resolve object names inside a schema (such as public). Without USAGE on the schema, table privileges like SELECT on objects inside that schema cannot be used.
 >
 
 
@@ -359,7 +362,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Default privileges (ALTER DEFAULT PRIVILEGES): They define privileges automatically granted on objects created in the future by a specified role within a schema, saving you from re-running GRANT statements after every CREATE TABLE.
 >
 
 
@@ -371,7 +374,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> pg_dump vs. pg_dumpall: pg_dump backs up a single database (schema, data, and objects within that database), whereas pg_dumpall backs up an entire PostgreSQL cluster, including all databases plus cluster-wide globals like roles and tablespaces.
 >
 
 
@@ -382,7 +385,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> When an application builds a SQL query by concatenating or interpolating raw user input into a command string, crafted input containing SQL syntax can break out of data literals and inject unintended SQL clauses or statements. The database executes the altered statement under the application's database privileges, potentially exposing, modifying, or deleting data.
 >
 
 
@@ -394,7 +397,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> They separate query structure from data values at the protocol/driver level so user input is bound as a parameter rather than parsed as SQL tokens. This solves the fundamental ambiguity between code and data in dynamic SQL strings.
 >
 
 
@@ -406,7 +409,10 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Document: Stores semi-structured JSON/BSON documents—good for product catalogs, CMS articles, or user profiles with varying attributes.
+> Key-value: Fast lookups by unique key—good for session stores, caching, or rate-limiting counters.
+> Column-family: Wide rows grouped by column families for high-write scale—good for time-series metrics or event logs.
+> Graph: Nodes and edges for relationship traversal—good for social networks, recommendation engines, or fraud/dependency graphs.
 >
 
 
@@ -418,7 +424,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> In a distributed data store under a Network partition (P), you must trade off Consistency (every read sees the latest write or an error) against Availability (every non-failing node returns a non-error response, possibly stale).
 >
 
 
@@ -430,7 +436,7 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> JSON stores an exact text copy (preserving whitespace, key order, and duplicates) and must be reparsed on each query; JSONB stores decomposed binary data, strips insignificant whitespace/duplicate keys, supports indexing (such as GIN), and is faster to query and manipulate at the cost of slightly slower writes/input parsing.
 >
 
 
@@ -444,7 +450,8 @@ Answer each question in your own words. Refer back to the lecture material when 
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Polymorphic / evolving schemas: Items (such as varied product categories or event payloads) have many optional or custom attributes that change frequently.
+> Document-centric read access: Applications routinely load and save self-contained hierarchical records (like nested content blocks or config trees) together without heavy cross-entity relational joins.
 >
 
 
@@ -482,7 +489,7 @@ The `--` comments out the rest, and `'1'='1'` is always true — the attacker se
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> category is interpolated inside single quotes and min_price is interpolated directly into SQL without parameterization, allowing SQL injection via category or min_price (e.g., min_price = "0 OR 1=1"). Fix by passing both category and min_price as %s parameters to cursor.execute(...).
 >
 >
 >
@@ -527,7 +534,7 @@ The password check is commented out entirely — the attacker logs in as any use
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> username and password are f-string interpolated into the WHERE clause, letting -- comment out the password check or OR force a match. Fix by parameterizing both values with %s (and verify password hashes using a dedicated password-hashing library like bcrypt or argon2 rather than raw SQL string equality).
 >
 >
 >
@@ -575,7 +582,7 @@ The attacker's input closes the INSERT and adds a DELETE that wipes the entire c
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> first_name, last_name, and email are interpolated directly into an INSERT string, allowing an attacker to terminate the statement and inject follow-up SQL (DELETE, DROP, etc.). Fix by using %s placeholders with a parameter tuple in cursor.execute(...).
 >
 >
 >
@@ -713,7 +720,12 @@ Write your own analysis using these five points as a starting framework:
 > [!NOTE]
 > ***Your Answer***
 >
-> *(Write your answer here.)*
+> Reading a full post with comments: Embedded post documents retrieve the post, tags, and comments in a single read without joins, though unbounded comment arrays can grow large or hit document size limits. Relational queries need joins across posts, users, post_tags, and comments (or separate queries), which scale cleanly with indexed foreign keys.
+> Updating a username: Normalized users updates one row (UPDATE users SET username = ...), whereas denormalized author.username or comment username copies require updating every matching post and comment document (or accepting stale display names).
+> Querying across posts: Filtering posts by tag and comment count (GROUP BY and HAVING COUNT(...) > 5) is direct in relational SQL; in document stores, array filtering and counting require array/aggregation operators and careful indexing.
+> Schema flexibility: Adding likes_count to a document collection works immediately for new writes without altering existing rows, whereas relational schemas require ALTER TABLE (or a default column).
+> Data integrity: Foreign keys and CHECK constraints (status IN ('draft', 'published', 'archived')) enforce referential and domain integrity in PostgreSQL automatically, whereas document databases require application code or schema validation rules to prevent dangling references or invalid statuses.
+> 
 >
 >
 >
